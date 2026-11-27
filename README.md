@@ -11,8 +11,8 @@ native Track Interface configuration, Kea DHCPv6, and pfSense lease routing.
 It discovers the delegated upstream prefix, proposes collision-free downstream
 pools, and keeps explicit ownership of the assignments it manages.
 
-> **Project status:** Version 1.0.0 for pfSense CE 2.9.0. Review the current
-> limitations before deployment.
+> **Project status:** Version 1.0.0, validated on pfSense CE 2.9.0, 2.9.1, and
+> 2.9.2. Review the current limitations before deployment.
 
 ## Introduction
 
@@ -245,7 +245,7 @@ manual replacement of a downstream pool.
 
 ## Prerequisites
 
-- pfSense CE 2.9.0 or a compatible later version
+- pfSense CE 2.9.0, 2.9.1, or 2.9.2
 - Native Kea DHCPv6 enabled and running
 - A WAN DHCPv6 client receiving an IA_PD
 - At least one enabled Track Interface with Kea DHCPv6
@@ -257,6 +257,19 @@ manual replacement of a downstream pool.
 
 Missing required prerequisites block changes and produce an actionable message.
 Missing Router Advertisement data disables only the optional comparison.
+
+## Compatibility Validation
+
+Version 1.0.0 was installed and functionally validated on production systems
+running pfSense CE 2.9.1 and 2.9.2. On November 27, 2026, the unchanged runtime
+code was also rebuilt and installed on a pfSense CE 2.9.2 test system. All 68
+regression tests passed, package integrity and native Kea DHCPv4/DHCPv6 service
+operation were verified, and no package-related PHP errors were recorded.
+
+The 2.9.2 test included a changed upstream IA_PD. DGPD realigned the existing
+managed `/62` assignment, retained **ACTIVE** state, and updated its
+per-interface and aggregate firewall aliases to the new prefix. Dynamic
+Networks Alias independently converged on the same new interface networks.
 
 ## Installation
 
@@ -278,6 +291,12 @@ pkg add -f ./pfSense-pkg-dgpd-1.0.0.pkg
 Back up the pfSense configuration before installing the package. After
 installation, configure the native WAN DHCPv6 client, Track Interface, and Kea
 DHCPv6 settings before opening **Services > Dynamic GUA-PD**.
+
+A pfSense system upgrade can remove a manually installed package that is not
+available from the official package repository. After upgrading pfSense, check
+`pkg info pfSense-pkg-dgpd` and reinstall the verified package if necessary.
+The 2.9.2 validation retained the saved DGPD configuration and resumed the
+managed assignment after reinstallation.
 
 See [`BUILD.md`](BUILD.md) to validate and build the package from source.
 

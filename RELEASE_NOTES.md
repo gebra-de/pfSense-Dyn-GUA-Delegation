@@ -57,10 +57,27 @@ routing facilities.
   assignment recovery, lease revocation, and firewall-alias synchronization
   were exercised during beta testing.
 
+### Post-release compatibility validation — November 27, 2026
+
+- Version 1.0.0 was installed and functionally validated on production systems
+  running pfSense CE 2.9.1 and 2.9.2.
+- The unchanged runtime code was rebuilt and installed on pfSense CE 2.9.2 /
+  FreeBSD 16 amd64 in the dedicated test environment.
+- All 68 regression tests, PHP syntax checks, package XML validation,
+  `portlint`, package integrity, and `check-plist` passed.
+- An existing assignment automatically realigned after the upstream IA_PD
+  changed, remained **ACTIVE**, and refreshed both DGPD firewall aliases.
+- Native Kea DHCPv4 and DHCPv6 remained active, and no package-related PHP
+  errors were recorded.
+- The pfSense upgrade removed the manually installed package but retained its
+  configuration; reinstalling version 1.0.0 resumed the saved assignment.
+- The published 1.0.0 artifact is unchanged; this validation does not replace
+  its package or checksum.
+
 ## Package
 
 - Version: `1.0.0`
-- Target: pfSense CE 2.9.0 / FreeBSD 16 amd64
+- Validated targets: pfSense CE 2.9.0, 2.9.1, and 2.9.2 / FreeBSD 16 amd64
 - License: Apache-2.0
 - Tag: `v1.0.0`
 - Artifact: `pfSense-pkg-dgpd-1.0.0.pkg`
