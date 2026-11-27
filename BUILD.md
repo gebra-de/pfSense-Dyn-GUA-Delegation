@@ -18,11 +18,11 @@ Do not build release packages on a production firewall.
 
 ## Source Layout
 
-Place the `rc-beta` branch at its matching port origin:
+Place the `main` branch at its matching port origin:
 
 ```sh
 cd /usr/ports/net
-git clone --branch rc-beta --single-branch \
+git clone --branch main --single-branch \
     https://github.com/gebra-de/pfSense-Dyn-GUA-Delegation.git \
     pfSense-pkg-dgpd
 cd pfSense-pkg-dgpd
