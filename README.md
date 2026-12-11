@@ -11,8 +11,8 @@ native Track Interface configuration, Kea DHCPv6, and pfSense lease routing.
 It discovers the delegated upstream prefix, proposes collision-free downstream
 pools, and keeps explicit ownership of the assignments it manages.
 
-> **Project status:** Version 1.0.0, validated on pfSense CE 2.9.0, 2.9.1, and
-> 2.9.2. Review the current limitations before deployment.
+> **Project status:** Version 1.0.0, package revision 1, validated on pfSense CE
+> 2.9.0, 2.9.1, and 2.9.2. Review the current limitations before deployment.
 
 ## Introduction
 
@@ -99,6 +99,8 @@ flowchart TD
     WAN --> CHANGE{Upstream prefix changed?}
     CHANGE -- Safe replacement exists --> REALIGN[Select and verify a replacement pool]
     REALIGN --> SAVE
+    CHANGE -- Automatic replacement already pending --> REBASE[Discard unverified intermediate and rebase on newest upstream]
+    REBASE --> REALIGN
     CHANGE -- No safe replacement --> STALE[Disable obsolete pool and mark STALE]
     STALE --> MANUAL[Request manual correction]
 ```
@@ -187,6 +189,14 @@ it is complete, aligned, contained within the current upstream, collision-free,
 and present in the live Kea configuration. Otherwise DGPD preserves its last
 known assignment and offers controlled recovery choices.
 
+Automatic and manual pending operations are kept distinct. Manual changes always
+require the administrator's native save action. If another upstream IA_PD arrives
+while an automatic realignment is pending, DGPD drops the unverified intermediate
+prefix and recalculates the managed pool against the newest upstream. The last
+verified assignment remains the recovery origin, and managed aliases remain empty
+until the final native Kea pool is verified. Legacy pending records from an older
+package revision are handled as manual work and require **Recover**.
+
 ## Native pfSense Integration
 
 DGPD stores PD settings in the native pfSense DHCPv6 fields for the selected
@@ -271,21 +281,29 @@ managed `/62` assignment, retained **ACTIVE** state, and updated its
 per-interface and aggregate firewall aliases to the new prefix. Dynamic
 Networks Alias independently converged on the same new interface networks.
 
+On December 11, 2026, package revision 1 was validated against repeated upstream
+changes. A second IA_PD arrived while the first automatic replacement was still
+pending, followed by an upstream length change from `/60` to `/61`. DGPD discarded
+the unverified intermediate prefix, selected and verified a `/62` inside the final
+upstream, refreshed both managed aliases, consolidated the downstream notice, and
+returned **ACTIVE**. All 74 isolated regression tests passed. Installation on the
+production upstream firewall left native Kea DHCPv4, Kea DHCPv6, and radvd active.
+
 ## Installation
 
 DynGUA-PD is not yet available in the official pfSense package repository.
 Download the package and its SHA256 checksum from the release assets for the
-signed `v1.0.0` tag. Verify the checksum before transferring the package to
+signed `v1.0.0_1` tag. Verify the checksum before transferring the package to
 the firewall:
 
 ```sh
-sha256 pfSense-pkg-dgpd-1.0.0.pkg
+sha256 pfSense-pkg-dgpd-1.0.0_1.pkg
 ```
 
 Install the verified package from a pfSense shell:
 
 ```sh
-pkg add -f ./pfSense-pkg-dgpd-1.0.0.pkg
+pkg add -f ./pfSense-pkg-dgpd-1.0.0_1.pkg
 ```
 
 Back up the pfSense configuration before installing the package. After
@@ -313,6 +331,8 @@ See [`BUILD.md`](BUILD.md) to validate and build the package from source.
   after its delegated prefix changes.
 - Native configuration changes outside DGPD can require Restore, Accept Native
   Change, or Release Ownership.
+- Pending state created by an older package revision has no trustworthy origin
+  marker and therefore requires an explicit **Recover** action after upgrade.
 
 ## Translations
 
